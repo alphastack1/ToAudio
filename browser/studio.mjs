@@ -61,6 +61,8 @@ function forget(ids) {
 }
 events?.addEventListener("message", ({ data }) => {
   if (Array.isArray(data?.deleted)) forget(data.deleted);
+  else if (data?.job) show(data.job);
+  else if (data?.pause) pause(data.pause);
 });
 function confirmRemove(ids, title, all = false) {
   pendingDelete = ids;
@@ -206,7 +208,10 @@ const show = (job) => {
   actions.dataset.signature = signature;
   actions.replaceChildren();
   if (job.status === "working" || job.status === "ready")
-    actions.append(action("Pause", () => pause(job.id)));
+    actions.append(action("Pause", () => {
+      pause(job.id);
+      events?.postMessage({ pause: job.id });
+    }));
   else if (job.status !== "done")
     actions.append(
       action(job.stage.startsWith("Edited") ? "Regenerate MP3" : "Resume", () =>
@@ -261,8 +266,7 @@ const show = (job) => {
           ai: true,
           cpuBudget: Number($("cpu-budget").value),
         });
-        await refresh();
-        narrateAndDownload(id);
+        await startCreatedBook(id);
       }),
     );
   }
@@ -353,10 +357,21 @@ function download(blob, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+function jobChanged(job) {
+  show(job);
+  events?.postMessage({ job });
+}
+async function startCreatedBook(id) {
+  const job = await get("jobs", id);
+  if (job) {
+    jobChanged(job);
+    narrateAndDownload(id);
+  }
+}
 function narrateAndDownload(id) {
   let delivered = false;
   start(id, (job) => {
-    refresh(job);
+    jobChanged(job);
     if (job.status === "done" && !delivered) {
       delivered = true;
       get("outputs", id + "/book")
@@ -365,7 +380,7 @@ function narrateAndDownload(id) {
         })
         .catch(rejected);
     }
-  });
+  })?.catch(rejected);
 }
 async function refresh(live) {
   if (live) {
@@ -599,8 +614,7 @@ $("make").onclick = async () => {
     creating = true;
     updateCreate();
     const id = await create(input, settings);
-    await refresh();
-    narrateAndDownload(id);
+    await startCreatedBook(id);
   } catch (err) {
     rejected(err);
   } finally {
@@ -701,7 +715,7 @@ async function init() {
   // A legacy review job was already started by the user. Continue it through
   // automatic cleanup once, leaving new drops and explicitly paused jobs idle.
   for (const job of await list())
-    if (job.status === "review") start(job.id, refresh);
+    if (job.status === "review") start(job.id, jobChanged)?.catch(rejected);
 }
 init().catch(rejected);
 

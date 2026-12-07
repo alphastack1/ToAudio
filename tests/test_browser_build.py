@@ -18,6 +18,7 @@ class BrowserReleaseTests(unittest.TestCase):
             for icon in ("favicon.ico", "favicon.svg"):
                 (browser / icon).write_bytes(icon.encode())
             (browser / "index.html").write_text('<script type="module" src="./studio.mjs"></script>', "utf-8")
+            (browser / "conversion.html").write_text('import "./voice.mjs"', "utf-8")
             (browser / "voice.mjs").write_text("export const speed = 1;", "utf-8")
             (browser / "studio.mjs").write_text(
                 'import {speed} from "./voice.mjs";', "utf-8"
@@ -38,6 +39,8 @@ class BrowserReleaseTests(unittest.TestCase):
                     shell = (folder / "offline.js").read_text("utf-8")
                     files = json.loads(shell.split("const files=", 1)[1].rstrip(";"))
                     self.assertNotIn("toaudio-share.jpg", files)
+                    converter = next(f for f in files if f.startswith("conversion.") and f.endswith(".html"))
+                    self.assertIn(dependency, (folder / converter).read_text("utf-8"))
                     self.assertIn(entry, files)
                     for icon in ("favicon.ico", "favicon.svg"):
                         self.assertIn(icon, files)

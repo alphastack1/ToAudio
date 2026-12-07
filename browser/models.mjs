@@ -48,8 +48,6 @@ export async function visualModel(
   });
   visionHasImages = includeImages;
   vision = model;
-  const actualThreads = model.getNumThreads();
-  report("Bonsai ready · " + actualThreads + " CPU thread" + (actualThreads === 1 ? "" : "s"));
   return model;
 }
 // Defer the optional image projector until a visual question survives OCR.
@@ -61,8 +59,50 @@ export function bonsaiReader(report, cpuBudget) {
           Array.isArray(m.content) &&
           m.content.some((part) => part.type === "image"),
       );
+      const step = report.currentStep?.();
       const model = await visualModel(report, withImage, cpuBudget);
-      return model.createChatCompletion(options);
+      if (step) report(...step);
+      else report(withImage ? "Bonsai checking the page image" : "Bonsai checking the text");
+      const threads = model.getNumThreads();
+      const started = performance.now();
+      let received = false, rate = 0, estimated = false;
+      function update() {
+        const seconds = Math.floor((performance.now() - started) / 1000);
+        const activity = received ? "Generating response" : "Processing prompt";
+        report.metric?.([
+          "Bonsai", threads + " CPU thread" + (threads === 1 ? "" : "s"),
+          activity, seconds + "s elapsed",
+          rate ? rate.toFixed(1) + " tok/s" + (estimated ? " including prompt" : "") : "",
+        ].filter(Boolean).join(" · "));
+      }
+      update();
+      const timer = setInterval(update, 1000);
+      try {
+        return await model.createChatCompletion({
+          ...options,
+          onData(chunk) {
+            const delta = chunk.choices?.[0]?.delta;
+            const tokens = chunk.usage?.completion_tokens;
+            if (delta?.content || delta?.reasoning_content || tokens > 0) {
+              const first = !received;
+              received = true;
+              const speed = chunk.timings?.predicted_per_second;
+              if (Number.isFinite(speed) && speed > 0) {
+                rate = speed;
+                estimated = false;
+              } else if ((!rate || estimated) && tokens > 0) {
+                rate = tokens * 1000 / Math.max(1, performance.now() - started);
+                estimated = true;
+              }
+              if (first) update();
+            }
+            options.onData?.(chunk);
+          },
+        });
+      } finally {
+        clearInterval(timer);
+        report.metric?.("");
+      }
     },
   };
 }
@@ -74,10 +114,7 @@ export async function ask(model, instruction, image, maxTokens) {
       ]
     : instruction;
   if (failedModels.has(model)) return null;
-  const started = performance.now();
-  let text = "",
-    lastRate = 0,
-    lastUpdate = 0;
+  let text = "";
   try {
     await model.createChatCompletion({
       messages: [{ role: "user", content }],
@@ -90,23 +127,6 @@ export async function ask(model, instruction, image, maxTokens) {
       stream_options: { include_usage: true },
       onData(chunk) {
         text += chunk.choices?.[0]?.delta?.content || "";
-        const now = performance.now();
-        const rate = chunk.timings?.predicted_per_second;
-        if (Number.isFinite(rate) && rate > 0) lastRate = rate;
-        if (!lastRate && chunk.usage?.completion_tokens)
-          lastRate =
-            (chunk.usage.completion_tokens * 1000) / Math.max(1, now - started);
-        if (lastRate && now - lastUpdate >= 800) {
-          const threads = vision?.getNumThreads();
-          inferenceReport?.metric?.(
-            "Bonsai · " +
-              (threads ? threads + " CPU thread" + (threads === 1 ? "" : "s") + " · " : "") +
-              lastRate.toFixed(1) +
-              " tok/s" +
-              (rate ? "" : " including prompt"),
-          );
-          lastUpdate = now;
-        }
       },
     });
   } catch (error) {

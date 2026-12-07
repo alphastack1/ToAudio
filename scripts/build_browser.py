@@ -25,7 +25,7 @@ def build(local=False):
     for name in public_assets:
         shutil.copyfile(ROOT / "browser" / name, PUBLIC / name)
     files = []
-    for path in sorted((ROOT / "browser").glob("*.mjs")):
+    for path in [*sorted((ROOT / "browser").glob("*.mjs")), ROOT / "browser/conversion.html"]:
         shutil.copyfile(path, PUBLIC / path.name)
         files.append(path.name)
     for name in ("studio.css", "theme.js"):
@@ -67,7 +67,7 @@ def build(local=False):
         (PUBLIC / name).unlink()
     current = set(shell)
     for path in PUBLIC.iterdir():
-        match = re.fullmatch(r"(.+)\.([0-9a-f]{12})(\.(?:mjs|css|js))", path.name)
+        match = re.fullmatch(r"(.+)\.([0-9a-f]{12})(\.(?:mjs|css|js|html))", path.name)
         if match and path.is_file() and path.name not in current:
             path.unlink()
     return preview if local else PUBLIC

@@ -6,8 +6,7 @@ self.addEventListener("install", (e) =>
       .open(cacheName)
       .then((c) =>
         c.addAll(files.map((name) => new Request(name, { cache: "reload" }))),
-      )
-      .then(() => self.skipWaiting()),
+      ),
   ),
 );
 self.addEventListener("activate", (e) =>

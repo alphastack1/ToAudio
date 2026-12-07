@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ToAudio conversion</title>
+<script type="module">
+  import { convertJob } from "./jobs.mjs";
+  import { localAssets } from "./resources.mjs";
+
+  window.convertJob = async (id, changed, signal) => {
+    await localAssets();
+    signal.throwIfAborted();
+    return convertJob(id, changed, signal);
+  };
+</script>
