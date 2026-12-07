@@ -1,0 +1,23 @@
+/.venv/
+/temp-space/
+/jobs/
+/dist/
+/build/
+*.egg-info/
+__pycache__/
+*.pyc
+*.part
+.env
+
+/runtime/
+/.ruff_cache/
+/.pytest_cache/
+.env.*
+/node_modules/
+.DS_Store
+Thumbs.db
+
+# Reproducible model downloads for local desktop use
+/models/bonsai/
+/models/kokoro/
+/models/browser/

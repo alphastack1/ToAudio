@@ -1,0 +1,24 @@
+[build]
+  command = "python3 scripts/build_browser.py"
+  publish = "dist/browser"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Embedder-Policy = "credentialless"
+
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/offline.js"
+  [headers.values]
+    Cache-Control = "no-cache"

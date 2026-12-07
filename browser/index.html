@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>ToAudio — Turn PDFs and articles into audiobooks with local AI</title>
+    <meta name="description" content="Turn PDFs, articles and slides into chaptered MP3 audiobooks. Bonsai checks the text and Kokoro narrates it, all in your browser on your device." />
+    <link rel="canonical" href="https://toaudio.xyz/" />
+    <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" sizes="any" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ToAudio" />
+    <meta property="og:url" content="https://toaudio.xyz/" />
+    <meta property="og:title" content="ToAudio — Give paper a voice." />
+    <meta property="og:description" content="Make a chaptered MP3 from a PDF, article or slide deck. Local AI checks the words and reads them aloud on your device." />
+    <meta property="og:image" content="https://toaudio.xyz/toaudio-share.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A white book opens into a sound wave on black. ToAudio. Give paper a voice. Read and narrated by local AI." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ToAudio — Give paper a voice." />
+    <meta name="twitter:description" content="Turn documents into chaptered MP3s with local AI. Bonsai checks the text. Kokoro reads it aloud. Both run on your device." />
+    <meta name="twitter:image" content="https://toaudio.xyz/toaudio-share.jpg" />
+    <meta name="twitter:image:alt" content="A white book opens into a sound wave on black. ToAudio. Give paper a voice. Read and narrated by local AI." />
+    <script src="./theme.js"></script>
+    <link rel="stylesheet" href="./studio.css" />
+    <script type="module" src="./studio.mjs"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" role="img" aria-label="ToAudio">
+          <path
+            d="M5 8Q14 6 19 13L19 33Q12 26 5 27Z M22 13Q29 6 36 8L36 27Q28 26 22 33Z"
+          /></svg
+        >ToAudio
+      </div>
+      <div class="mast-tools">
+        <span>Audio studio</span
+        ><button id="theme" type="button" aria-label="Switch theme">
+          Theme
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="compose">
+        <div class="intro">
+          <h1>Make an audiobook<span>.</span></h1>
+          <p>
+            Turn a document or article into a chaptered MP3. Two AI models run
+            on your device. Bonsai checks the text and Kokoro reads it aloud.
+          </p>
+        </div>
+        <form id="job">
+          <div class="tabs" role="group" aria-label="Source">
+            <button id="fileTab" type="button" class="on" aria-pressed="true">
+              Document</button
+            ><button type="button" id="urlTab" aria-pressed="false">
+              Article URL
+            </button>
+          </div>
+          <label id="drop" class="drop" tabindex="0"
+            ><input
+              id="file"
+              type="file"
+              accept=".pdf,.pptx,.ppt,.epub,.docx,.txt,.md,.html,.htm,.png,.jpg,.jpeg"
+            /><svg viewBox="0 0 40 40" aria-hidden="true">
+              <path d="M10 4h13l7 7v23H10z M23 4v8h7 M15 21h10 M15 26h8" /></svg
+            ><strong>Drop a document here</strong
+            ><span>or <u>browse files</u></span
+            ><small
+              >PDF · PowerPoint · EPUB · Word · HTML · text · images</small
+            ></label
+          >
+          <div id="urlPanel" hidden>
+            <label for="url">Article address</label
+            ><input
+              id="url"
+              type="url"
+              placeholder="https://example.com/article"
+              autocomplete="url"
+            />
+            <p>
+              Sites that restrict browser access can be imported as saved HTML
+              or PDF. ToAudio filters ads and related links.
+            </p>
+          </div>
+          <details id="pasteBox">
+            <summary>Paste text instead</summary>
+            <label for="pasteText">Text to narrate</label
+            ><textarea
+              id="pasteText"
+              rows="4"
+              placeholder="Paste a passage or use Markdown chapter headings"
+            ></textarea>
+          </details>
+          <div class="choices">
+            <label>Narrator<select id="voice"></select></label
+            ><label
+              >Pace<select id="speed">
+                <option value=".9">Relaxed · 0.9×</option>
+                <option value="1" selected>Natural · 1×</option>
+                <option value="1.1">Brisk · 1.1×</option>
+              </select></label
+            >
+          </div>
+          <div class="smart-reading">
+            <label class="smart-setting" for="ai">
+              <span class="smart-label"
+                >Bonsai smart reading <small>Recommended</small></span
+              >
+              <input
+                id="ai"
+                type="checkbox"
+                role="switch"
+                checked
+                aria-label="Bonsai smart reading"
+                aria-describedby="ai-help ai-assets"
+              />
+            </label>
+            <p id="ai-help">
+              Checks the words against the source, helps filter article clutter
+              and guides the narrator’s pacing.
+            </p>
+            <small id="ai-assets"
+              >Up to 912 MB on first use · runs on your device.</small
+            >
+          </div>
+          <details>
+            <summary>Reading options</summary>
+            <label
+              >CPU budget<select id="cpu-budget">
+                <option value="50">Balanced · 50%</option>
+                <option value="75">High · 75%</option>
+                <option value="100">Maximum · 100%</option>
+              </select></label
+            ><small id="budget-detail"></small><small id="voice-assets"></small
+            ><label class="check"
+              ><input type="checkbox" id="online-cover" />Find book covers
+              online</label
+            ><small
+              >Looks up the ISBN at Open Library when the book has no embedded
+              cover.</small
+            >
+            <label class="check"
+              ><input id="notes" type="checkbox" />Include book endnotes</label
+            ><label
+              >Speech engine<select id="engine">
+                <option value="kokoro">Kokoro · standard</option>
+              </select></label
+            >
+          </details>
+          <button id="make" class="primary" type="button" disabled>
+            Create audiobook <span aria-hidden="true">→</span>
+          </button>
+          <p id="error" role="alert"></p>
+        </form>
+      </section>
+      <section class="shelf">
+        <div class="shelfhead">
+          <h2>Your audiobooks</h2>
+          <div class="shelf-tools">
+            <span id="count">00</span
+            ><button type="button" id="delete-all" disabled>Delete all</button>
+          </div>
+        </div>
+        <div id="library" aria-live="polite"></div>
+      </section>
+    </main>
+    <footer class="site-contact">
+      contact me: <a href="https://enzosmith.xyz/#contact">enzosmith.xyz</a>
+    </footer>
+    <dialog
+      id="delete-dialog"
+      aria-labelledby="delete-title"
+      aria-describedby="delete-detail"
+    >
+      <h2 id="delete-title">Delete audiobook?</h2>
+      <p id="delete-detail">
+        This removes the browser copy and narration text. Downloaded files stay
+        on your device.
+      </p>
+      <form method="dialog" class="actions">
+        <button value="cancel" autofocus>Cancel</button
+        ><button id="confirm-delete" value="delete">Delete</button>
+      </form>
+    </dialog>
+    <dialog id="reader" aria-labelledby="reader-title">
+      <div class="dialogbar">
+        <h2 id="reader-title">Narration text</h2>
+        <button type="button" id="close">Close</button>
+      </div>
+      <p class="status">
+        These are the words the narrator reads. Edit a passage to change its
+        audio.
+      </p>
+      <p id="review" class="status"></p>
+      <label>Chapter<select id="chapter"></select></label>
+      <div id="passages"></div>
+    </dialog>
+    <template id="empty"
+      ><div class="empty">
+        <div class="spines" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </div>
+        <p>Your finished books will appear here.</p>
+      </div></template
+    >
+  </body>
+</html>

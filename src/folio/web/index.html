@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>ToAudio · Audiobook studio</title>
+    <script src="/assets/theme.js"></script>
+    <link rel="stylesheet" href="/assets/studio.css" />
+    <script defer src="/assets/studio.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" role="img" aria-label="ToAudio">
+          <path
+            d="M5 8Q14 6 19 13L19 33Q12 26 5 27Z M22 13Q29 6 36 8L36 27Q28 26 22 33Z"
+          /></svg
+        >ToAudio
+      </div>
+      <div class="mast-tools"><span>Audio studio</span><button id="theme" type="button" aria-label="Switch theme">Theme</button></div>
+    </header>
+    <main>
+      <section class="compose">
+        <div class="intro">
+          <h1>Make an audiobook<span>.</span></h1>
+          <p>
+            Drop in a document or paste an article. Listen chapter by chapter.
+          </p>
+        </div>
+        <form id="job">
+          <div class="tabs" role="group" aria-label="Source">
+            <button id="fileTab" type="button" class="on" aria-pressed="true">
+              Document</button
+            ><button type="button" id="urlTab" aria-pressed="false">
+              Article URL
+            </button>
+          </div>
+          <label id="drop" class="drop" tabindex="0"
+            ><input
+              id="file"
+              type="file"
+              accept=".pdf,.pptx,.ppt,.epub,.docx,.txt,.md,.html,.htm,.png,.jpg,.jpeg"
+            /><svg viewBox="0 0 40 40" aria-hidden="true">
+              <path d="M10 4h13l7 7v23H10z M23 4v8h7 M15 21h10 M15 26h8" /></svg
+            ><strong>Drop a document here</strong
+            ><span>or <u>browse files</u></span
+            ><small
+              >PDF · PowerPoint · EPUB · Word · HTML · text · images</small
+            ></label
+          >
+          <div id="urlPanel" hidden>
+            <label for="url">Article address</label
+            ><input
+              id="url"
+              type="url"
+              placeholder="https://example.com/article"
+              autocomplete="url"
+            />
+            <p>
+              ToAudio reads the article body and filters navigation, ads and
+              related links.
+            </p>
+          </div>
+          <div class="choices">
+            <label>Narrator<select id="voice"></select></label
+            ><label
+              >Pace<select id="speed">
+                <option value=".9">Relaxed · 0.9×</option>
+                <option value="1" selected>Natural · 1×</option>
+                <option value="1.1">Brisk · 1.1×</option>
+              </select></label
+            >
+          </div>
+          <div class="smart-reading">
+            <label class="smart-setting" for="ai">
+              <span class="smart-label">Bonsai smart reading <small>Recommended</small></span>
+              <input id="ai" type="checkbox" role="switch" checked
+                     aria-label="Bonsai smart reading" aria-describedby="ai-help ai-assets" />
+            </label>
+            <p id="ai-help">Checks sample pages, filters article clutter, and guides the narrator’s pacing.</p>
+            <small id="ai-assets">Runs on your device.</small>
+          </div>
+          <details>
+            <summary>Reading options</summary>
+            <label class="check"
+              ><input id="notes" type="checkbox" />Include book endnotes</label
+            ><label
+              >Speech engine<select id="engine">
+                <option value="kokoro">Kokoro · standard</option>
+              </select></label
+            >
+          </details>
+          <button id="make" class="primary" type="button" disabled>
+            Create audiobook <span aria-hidden="true">→</span>
+          </button>
+          <p id="error" role="alert"></p>
+        </form>
+      </section>
+      <section class="shelf">
+        <div class="shelfhead">
+          <h2>Your audiobooks</h2>
+          <span id="count">00</span>
+        </div>
+        <div id="library" aria-live="polite"></div>
+      </section>
+    </main>
+    <dialog id="reader" aria-labelledby="reader-title">
+      <div class="dialogbar">
+        <h2 id="reader-title">Narration text</h2>
+        <button type="button" id="close">Close</button>
+      </div>
+      <p class="status">These are the words the narrator reads. Edit a passage to change its audio.</p>
+      <p id="review" class="status"></p><label>Chapter<select id="chapter"></select></label>
+      <div id="passages"></div>
+    </dialog>
+    <template id="empty"
+      ><div class="empty">
+        <div class="spines" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </div>
+        <p>Your finished books will appear here.</p>
+      </div></template
+    >
+  </body>
+</html>
