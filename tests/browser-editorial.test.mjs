@@ -6,7 +6,7 @@ import {
   repairJoins,
   supportedEdit,
 } from "../browser/proofread.mjs";
-import { computeBudget } from "../browser/compute.mjs";
+import { computeBudget, withThreadFallback } from "../browser/compute.mjs";
 import { score } from "../browser/pacing.mjs";
 
 const docWith = (blocks) => ({
@@ -42,7 +42,28 @@ test("CPU targets apply to both stages and reserve memory on smaller devices", (
     1,
   );
   assert.equal(computeBudget(100, device, false).threads, 1);
-  assert.equal(computeBudget("invalid", device, true).percent, 50);
+  assert.equal(computeBudget(undefined, { hardwareConcurrency: 4 }, true).threads, 4);
+  assert.equal(computeBudget("invalid", device, true).percent, 100);
+  assert.equal(computeBudget(50, { hardwareConcurrency: 4 }, true).threads, 2);
+  assert.equal(computeBudget(undefined, { hardwareConcurrency: 4 }, false).threads, 1);
+  assert.equal(computeBudget(undefined, { hardwareConcurrency: 16, deviceMemory: 8 }, true).workers, 4);
+});
+
+test("model startup reduces the thread pool only for resource failures", async () => {
+  const attempts = [];
+  const result = await withThreadFallback(8, async (n) => {
+    attempts.push(n);
+    if (n > 2) throw Error("Failed to create worker");
+    return n;
+  });
+  assert.deepEqual(attempts, [8, 4, 2]);
+  assert.equal(result, 2);
+  for (const error of [Error("Model download failed"), new DOMException("Worker creation aborted", "AbortError")]) {
+    let calls = 0;
+    await assert.rejects(withThreadFallback(8, () => { calls++; throw error; }), error);
+    assert.equal(calls, 1);
+  }
+  await assert.rejects(withThreadFallback(1, () => { throw Error("Out of memory"); }), /Out of memory/);
 });
 
 test("word repairs require local evidence and preserve names, quantities and word boundaries", () => {

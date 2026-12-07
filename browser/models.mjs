@@ -1,4 +1,4 @@
-import { computeBudget } from "./compute.mjs";
+import { computeBudget, withThreadFallback } from "./compute.mjs";
 import { assets, cachedFile, loadScript } from "./resources.mjs";
 let inferenceReport;
 const failedModels = new WeakSet();
@@ -8,7 +8,7 @@ let vision = null,
 export async function visualModel(
   report,
   includeImages = true,
-  cpuBudget = 50,
+  cpuBudget,
 ) {
   inferenceReport = report;
   if (vision && (!includeImages || visionHasImages)) return vision;
@@ -20,34 +20,37 @@ export async function visualModel(
       : "Opening Bonsai text reader",
   );
   const { Wllama } = await import(assets.llama);
-  const model = new Wllama({ default: assets.llamaWasm });
-  try {
+  const files = [];
+  for (const url of includeImages
+    ? [assets.language, assets.projector]
+    : [assets.language])
+    files.push(await cachedFile(url, report));
+  const budget = computeBudget(cpuBudget);
+  const model = await withThreadFallback(budget.threads, async (threads) => {
+    const model = new Wllama({ default: assets.llamaWasm });
     model.setCompat?.({ wasm: assets.llamaCompat });
-    const files = [];
-    for (const url of includeImages
-      ? [assets.language, assets.projector]
-      : [assets.language])
-      files.push(await cachedFile(url, report));
-    report("Loading Bonsai 2B on this device");
-    const { threads } = computeBudget(cpuBudget);
-    report("Loading Bonsai · " + threads + " CPU threads");
-    await model.loadModel(files, {
-      n_ctx: 3072,
-      n_batch: 256,
-      n_threads: threads,
-      n_gpu_layers: 0,
-      mmproj_offload: false,
-      n_parallel: 1,
-    });
-    visionHasImages = includeImages;
-    vision = model;
-    return model;
-  } catch (e) {
+    const action = threads === budget.threads ? "Loading Bonsai" : "Retrying Bonsai";
+    report(action + " · " + threads + " CPU thread" + (threads === 1 ? "" : "s"));
     try {
-      await model.exit();
-    } catch {}
-    throw e;
-  }
+      await model.loadModel(files, {
+        n_ctx: 3072,
+        n_batch: 256,
+        n_threads: threads,
+        n_gpu_layers: 0,
+        mmproj_offload: false,
+        n_parallel: 1,
+      });
+      return model;
+    } catch (error) {
+      try { await model.exit(); } catch {}
+      throw error;
+    }
+  });
+  visionHasImages = includeImages;
+  vision = model;
+  const actualThreads = model.getNumThreads();
+  report("Bonsai ready · " + actualThreads + " CPU thread" + (actualThreads === 1 ? "" : "s"));
+  return model;
 }
 // Defer the optional image projector until a visual question survives OCR.
 export function bonsaiReader(report, cpuBudget) {
@@ -94,8 +97,10 @@ export async function ask(model, instruction, image, maxTokens) {
           lastRate =
             (chunk.usage.completion_tokens * 1000) / Math.max(1, now - started);
         if (lastRate && now - lastUpdate >= 800) {
+          const threads = vision?.getNumThreads();
           inferenceReport?.metric?.(
             "Bonsai · " +
+              (threads ? threads + " CPU thread" + (threads === 1 ? "" : "s") + " · " : "") +
               lastRate.toFixed(1) +
               " tok/s" +
               (rate ? "" : " including prompt"),

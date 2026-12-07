@@ -30,13 +30,14 @@ class BrowserReleaseTests(unittest.TestCase):
             ):
                 def read_release():
                     folder = build_browser.build()
-                    self.assertEqual((folder / "toaudio-share.jpg").read_bytes(), b"share card")
+                    self.assertEqual((folder / "toaudio-share.jpg").read_bytes(), (browser / "toaudio-share.jpg").read_bytes())
                     html = (folder / "index.html").read_text("utf-8")
                     entry = re.search(r'src="\./(studio\.[0-9a-f]+\.mjs)"', html)[1]
                     code = (folder / entry).read_text("utf-8")
                     dependency = re.search(r'"\./([^"]+)"', code)[1]
                     shell = (folder / "offline.js").read_text("utf-8")
                     files = json.loads(shell.split("const files=", 1)[1].rstrip(";"))
+                    self.assertNotIn("toaudio-share.jpg", files)
                     self.assertIn(entry, files)
                     for icon in ("favicon.ico", "favicon.svg"):
                         self.assertIn(icon, files)
@@ -46,6 +47,7 @@ class BrowserReleaseTests(unittest.TestCase):
                     return entry, dependency
 
                 first = read_release()
+                (browser / "toaudio-share.jpg").write_bytes(b"smaller share card")
                 self.assertEqual(first, read_release())
                 (browser / "voice.mjs").write_text("export const speed = 2;", "utf-8")
                 second = read_release()

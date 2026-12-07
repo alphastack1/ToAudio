@@ -22,3 +22,8 @@
   for = "/offline.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/toaudio-share.jpg"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

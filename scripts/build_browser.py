@@ -37,7 +37,7 @@ def build(local=False):
     template = (ROOT / "browser" / "offline.js").read_text("utf-8")
     version = hashlib.sha256(
         Path(__file__).read_bytes() + template.encode() +
-        b"".join((PUBLIC / f).read_bytes() for f in [*files, *public_assets])
+        b"".join((PUBLIC / f).read_bytes() for f in [*files, *icons])
     ).hexdigest()[:12]
     # All entry points, transitive imports and worker URLs belong to one release.
     # Old offline workers cannot mistake these URLs for their cached modules.

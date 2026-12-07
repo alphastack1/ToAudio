@@ -649,17 +649,15 @@ async function init() {
   const budget = $("cpu-budget");
   budget.value = String(computeBudget(prefs.cpuBudget).percent);
   const showBudget = () => {
-    const { threads, workers } = computeBudget(budget.value);
+    const { cores, threads, workers } = computeBudget(budget.value);
     $("budget-detail").textContent =
-      "Up to " +
-      threads +
-      " Bonsai thread" +
-      (threads === 1 ? "" : "s") +
+      "Bonsai can use " + threads + " of " + cores + " available CPU thread" +
+      (cores === 1 ? "" : "s") +
       " · " +
       workers +
       " narration worker" +
       (workers === 1 ? "" : "s") +
-      " available.";
+      " available. Narration adjusts to measured speed.";
   };
   budget.onchange = () => {
     showBudget();

@@ -73,7 +73,7 @@ Extraction, OCR, language-model inference, speech synthesis and MP3 encoding run
 
 These are file sizes from the pinned manifest. The selected voice adds about 0.52 MB. The visual projector loads when image inference is needed. Browser storage can reuse downloaded models and previously synthesized passages. [Model manifest](models/manifest.json)
 
-**Reading options → CPU budget** sets a thread and worker limit for the next book. The studio reports Bonsai tokens per second and Kokoro narration speed when available. An image-heavy scan and a clean HTML article do different amounts of work. The narrator currently supports English.
+**Reading options → CPU budget** defaults to **Maximum (100%)** for new browsers. Bonsai requests every CPU thread the browser makes available and retries with fewer threads if allocation fails. Its progress shows the active thread count and tokens per second. Kokoro starts with one narrator and tries more on devices with enough memory. It scales back if playback generation slows down or the page becomes unresponsive. Choose **Balanced (50%)** or **High (75%)** to leave room for other work. The studio remembers your selection for the next book. The narrator currently supports English.
 
 ## Build and contribute
 
